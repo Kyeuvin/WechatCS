@@ -1,0 +1,27 @@
+用户进入会话事件
+{
+    "msgid": "7gDkdqjcHuejvbyKWB4boQAd6CPY3rLprhdNSwoi7awM",
+    "send_time": 1754967870,
+    "origin": 4,
+    "msgtype": "event",
+    "event": {
+        "event_type": "enter_session",
+        "scene": "",
+        "open_kfid": "wkm_JpBgAA_E6HxANdu4xNcvgFwsxKiw",
+        "external_userid": "wmm_JpBgAAEtrYOEyHFahqJS5hnssw6A",
+        "welcome_code": "I0f7nEsRr2dTYqAG5cu0gd4Cxd93xEsKdfTVaF0dsUE"
+    }
+}
+
+用户发送消息
+{
+    'msgid': 'AjoTEnVUm3ezz8qnsHFxUqorsh',
+    'open_kfid': 'wkm_JpBgAA_E6HxANdu4xNcvgFwsxKiw',
+    'external_userid': 'wmm_JpBgAAEtrYOEyHFahqJS5hnssw6A',
+    'send_time': 1754968343,
+    'origin': 3,
+    'msgtype': 'text',
+    'text': {
+        'content': '你好'
+    }
+}

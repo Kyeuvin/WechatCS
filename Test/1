@@ -1,0 +1,142 @@
+internal GeneralRsp<string> AllotSession(KfMessageInfo msgInfo)
+        {           
+
+            if(msgInfo.events!=null)
+            {
+                //createdate 是由 UTC时间转过来的。需要转换为本地时间
+                if (msgInfo.createdate.AddHours(8) < DateTime.Now.AddHours(-1))
+                {
+                    DebugConsole.WriteLine($"{msgInfo.events.external_userid} 过期Session {msgInfo.createdate} 不处理,{DateTime.Now.ToString()}");
+                    return new GeneralRsp<string>();
+                }
+
+                DebugConsole.WriteLine($"enter_session:{msgInfo.events.open_kfid}:{msgInfo.events.external_userid}");
+
+                var customerInfo = WxCustomers.GetCustomerOnlineStatus(msgInfo.events.open_kfid, msgInfo.events.external_userid);
+                if (customerInfo == null)
+                {
+                    customerInfo = new CustomerOnlineStatus();
+                    customerInfo._id = DLDB.Utils.MD5(msgInfo.events.open_kfid + msgInfo.events.external_userid).ToLower();
+                    customerInfo.kfid = msgInfo.events.open_kfid;
+                    customerInfo.svruserid = "";
+                    customerInfo.svrusername = "";
+                    customerInfo.userid = msgInfo.events.external_userid;
+                    customerInfo.updated = DateTime.Now;
+                    customerInfo.isSendWelcome = 0;
+                    WxCustomers.UpdateCustomerOnlineStatus(customerInfo);
+                }
+
+                CheckBindUser(customerInfo);
+                if (customerInfo.isbind == 0)
+                {
+                    Chats chatss = new Chats(msgInfo);
+                    KFmsglink kFmsglink = new KFmsglink();
+                    kFmsglink.title = "上海东立欢迎您";
+                    kFmsglink.desc = "您的账户当前还未绑定，请先前往绑定！";
+                    kFmsglink.url = $"https://app.twflight.com/dlwx/Login?chatusercode={customerInfo._id}";
+                    //kFmsglink.url = $"http://localhost:58509/dlwx/Login?chatusercode={customerInfo._id}";
+                    chatss.SendLinkMessage(kFmsglink, "dongdong.png");
+                    return new GeneralRsp<string>();
+                }
+
+
+                Chats chats = new Chats(msgInfo);
+                chats.SendTextMessage("智能客服东东,正在为您服务！");
+                customerInfo.svruserid = "";
+                customerInfo.svrusername = "";
+                WxCustomers.UpdateCustomerOnlineStatus(customerInfo);
+                return new GeneralRsp<string>();
+                #region  检测客户接入状态
+                //var statusRsp = chats.GetChatStatus();
+                //if (statusRsp.errcode == 0)
+                //{
+                //    //发送菜单
+                //    //if (statusRsp.service_state == 0 || statusRsp.service_state == 1)
+                //    //{
+                //    //    //chats.SendKfMenuV1();
+                //    //    //SetCustomerStatus(msgInfo.events.open_kfid, msgInfo.events.external_userid,"");
+                //    //    //DebugConsole.WriteLine($"   发送菜单:{msgInfo.events.open_kfid}:{msgInfo.events.external_userid}");
+                //    //    //return new GeneralRsp<string>();
+
+                //    //    //判断上次接待客服
+                //    //    string lastuserId = GetLastServicer(msgInfo.events.open_kfid, msgInfo.events.external_userid);
+                //    //    DebugConsole.WriteLine($"   上次接待人员:{msgInfo.events.open_kfid}:{msgInfo.events.external_userid}->{lastuserId ?? ""}");
+                //    //    //上次接待是否在线
+                //    //    KfServicerInfo servicerInfo = chats.GetServicerByLastChat(GetKfServicerList(msgInfo.events.open_kfid), lastuserId);
+                //    //    if (servicerInfo != null)
+                //    //    {
+                //    //        servicerInfo.lastAccessDate = DateTime.Now;
+                //    //        //转接
+                //    //        bool transferSuccess = chats.TransferServicer(servicerInfo);
+                //    //        //转接成功
+                //    //        if (transferSuccess)
+                //    //        {
+                //    //            servicerInfo.lastAccessDate = DateTime.Now;
+                //    //            SetLastServicer(msgInfo.events.open_kfid, msgInfo.events.external_userid, servicerInfo.userid);
+                //    //            SetCustomerStatus(msgInfo.events.open_kfid, msgInfo.events.external_userid, servicerInfo.userid);
+                //    //            UpdateOnlineStatus(servicerInfo.userid, KfStatusKind.Online);
+                //    //            return new GeneralRsp<string>();
+                //    //        }
+                //    //    }
+
+                //    //    //转智能助手
+                //    //    SetCustomerStatus(msgInfo.events.open_kfid, msgInfo.events.external_userid, "");
+                //    //    chats.TransferWxSmartServicer();
+
+                //    //}
+
+                //    /////如果已经在接待
+                //    //if (statusRsp.service_state == 3 && statusRsp.servicer_userid.HasVal())
+                //    //{
+                //    //    //如果在接待，修正客服在线状态
+                //    //    UpdateOnlineStatus(statusRsp.servicer_userid, KfStatusKind.Online);
+                //    //    SetLastServicer(msgInfo.events.open_kfid, msgInfo.events.external_userid, statusRsp.servicer_userid);
+                //    //    SetCustomerStatus(msgInfo.events.open_kfid, msgInfo.events.external_userid, statusRsp.servicer_userid);
+                //    //    DebugConsole.WriteLine($"   已接客服{statusRsp.servicer_userid}:{msgInfo.events.open_kfid}:{msgInfo.events.external_userid}");
+                //    //    return new GeneralRsp<string>();
+                //    //}
+
+                //    //if (statusRsp.service_state == 4)
+                //    //{
+                //    //    //会话结束，需要重新发消息，才会引发会话。
+                //    //    DebugConsole.WriteLine($"   会话结束,无法转接，不处理:{msgInfo.events.open_kfid}:{msgInfo.events.external_userid}");
+                //    //    SetCustomerStatus(msgInfo.events.open_kfid, msgInfo.events.external_userid, "");
+                //    //    return new GeneralRsp<string>();
+                //    //}
+
+                //    //其他情况：
+
+                //}
+
+
+
+                ////判断是否上次已接待
+                ////最后一个客服ID
+                //string lastuserId = GetLastServicer(msgInfo.events.open_kfid, msgInfo.events.external_userid);
+                //DebugConsole.WriteLine($"   上次接待人员:{msgInfo.events.open_kfid}:{msgInfo.events.external_userid}->{lastuserId??""}");
+                ////按最近一次接入安排
+                //KfServicerInfo servicerInfo = chats.GetServicerByLastChat(GetKfServicerList(msgInfo.events.open_kfid), lastuserId);
+                //if (servicerInfo != null) 
+                //{
+                //    servicerInfo.lastAccessDate = DateTime.Now;
+                //    //转接
+                //    bool transferSuccess = chats.TransferServicer(servicerInfo);
+                //    if (transferSuccess)
+                //    {
+                //        servicerInfo.lastAccessDate = DateTime.Now;
+                //        SetLastServicer(msgInfo.events.open_kfid, msgInfo.events.external_userid, servicerInfo.userid);
+                //        SetCustomerStatus(msgInfo.events.open_kfid, msgInfo.events.external_userid, servicerInfo.userid);
+                //        UpdateOnlineStatus(servicerInfo.userid, KfStatusKind.Online);
+                //        return new GeneralRsp<string>();
+                //    }
+                //}
+
+                ////前面转接失败
+                //SetCustomerStatus(msgInfo.events.open_kfid, msgInfo.events.external_userid, "");
+                //DebugConsole.WriteLine($"   转接失败:{msgInfo.events.open_kfid}:{msgInfo.events.external_userid}");
+                #endregion
+            }
+
+            return new GeneralRsp<string>();
+
+        }
